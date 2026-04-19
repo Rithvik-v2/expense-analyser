@@ -1,112 +1,198 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>College Expense Analyser</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body { font-family: Arial; background: #f4f6f9; padding: 20px; }
-        h1 { color: #2c3e50; }
-        .card { background: white; padding: 20px; border-radius: 10px;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin: 15px 0; }
-        .risk-badge { font-size: 1.2em; font-weight: bold; padding: 8px 16px;
-                      border-radius: 6px; display: inline-block; }
-        .safe { background: #d4edda; color: #155724; }
-        .danger { background: #f8d7da; color: #721c24; }
-        input, select { padding: 8px; margin: 5px; border-radius: 5px;
-                        border: 1px solid #ccc; width: 180px; }
-        button { background: #3498db; color: white; padding: 9px 20px;
-                 border: none; border-radius: 5px; cursor: pointer; }
-        table { width: 100%; border-collapse: collapse; }
-        td, th { padding: 8px; border: 1px solid #ddd; text-align: left; }
-        th { background: #3498db; color: white; }
-    </style>
+  <title>College Expense Analyser</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f4f6f9; color: #1a1a1a; padding: 24px; }
+    .header { margin-bottom: 24px; }
+    .header h1 { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+    .header p { font-size: 14px; color: #666; margin-top: 4px; }
+    .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .metric { background: #fff; border-radius: 10px; padding: 16px; border: 1px solid #e8e8e8; }
+    .metric .label { font-size: 12px; color: #888; margin-bottom: 6px; }
+    .metric .value { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+    .metric .sub { font-size: 12px; color: #888; margin-top: 4px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+    .badge.safe { background: #d4edda; color: #155724; }
+    .badge.danger { background: #f8d7da; color: #721c24; }
+    .card { background: #fff; border: 1px solid #e8e8e8; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 16px; color: #1a1a1a; }
+    .cat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .cat-name { font-size: 13px; width: 110px; flex-shrink: 0; color: #444; }
+    .bar-bg { flex: 1; height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+    .cat-amt { font-size: 12px; color: #888; width: 100px; text-align: right; flex-shrink: 0; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .form-row input, .form-row select {
+      padding: 9px 12px; border-radius: 8px; border: 1px solid #ddd;
+      background: #fff; color: #1a1a1a; font-size: 13px; outline: none;
+    }
+    .form-row input:focus, .form-row select:focus { border-color: #3498db; }
+    .add-btn {
+      padding: 9px 20px; border-radius: 8px; border: none;
+      background: #3498db; color: #fff; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .add-btn:hover { background: #2980b9; }
+    .tx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tx-table th { text-align: left; color: #888; font-weight: 600; padding: 6px 0; border-bottom: 1px solid #f0f0f0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .tx-table td { padding: 10px 0; border-bottom: 1px solid #f0f0f0; color: #333; }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .pill-food { background: #E6F1FB; color: #185FA5; }
+    .pill-transport { background: #FAEEDA; color: #854F0B; }
+    .pill-entertainment { background: #FBEAF0; color: #993556; }
+    .pill-education { background: #EAF3DE; color: #3B6D11; }
+    .pill-rent { background: #FCEBEB; color: #A32D2D; }
+    .pill-misc { background: #F1EFE8; color: #5F5E5A; }
+    .empty-state { text-align: center; padding: 24px; color: #aaa; font-size: 13px; }
+  </style>
 </head>
 <body>
-<h1>📊 College Students Expense Analyser</h1>
 
-<div class="card" id="riskCard">
-    <h2>Overspending Risk</h2>
-    <div id="riskBadge" class="risk-badge">Loading...</div>
-    <p>Projected Month-End Spend: ₹<span id="projected">-</span></p>
-    <p>Total Spent: ₹<span id="totalSpent">-</span> / ₹8000</p>
+<div class="header">
+  <h1>📊 College Students Expense Analyser</h1>
+  <p>Track · Predict · Save</p>
+</div>
+
+<div class="grid4">
+  <div class="metric">
+    <div class="label">Total spent</div>
+    <div class="value" id="totalSpent">₹0</div>
+    <div class="sub">of ₹8,000 budget</div>
+  </div>
+  <div class="metric">
+    <div class="label">Remaining</div>
+    <div class="value" id="remaining">₹8,000</div>
+    <div class="sub" id="daysLeft"></div>
+  </div>
+  <div class="metric">
+    <div class="label">Projected spend</div>
+    <div class="value" id="projected">₹0</div>
+    <div class="sub">end of month</div>
+  </div>
+  <div class="metric">
+    <div class="label">Risk status</div>
+    <div style="margin-top:6px"><span class="badge safe" id="riskBadge">Loading...</span></div>
+  </div>
 </div>
 
 <div class="card">
-    <h2>Category-wise Budget Usage</h2>
-    <canvas id="barChart" height="100"></canvas>
+  <h2>Category budget usage</h2>
+  <div id="catBars"></div>
 </div>
 
 <div class="card">
-    <h2>Add Transaction</h2>
+  <h2>Add transaction</h2>
+  <div class="form-row">
     <input type="date" id="tDate">
     <select id="tCat">
-        <option>Food</option><option>Transport</option>
-        <option>Entertainment</option><option>Education</option>
-        <option>Rent</option><option>Misc</option>
+      <option>Food</option>
+      <option>Transport</option>
+      <option>Entertainment</option>
+      <option>Education</option>
+      <option>Rent</option>
+      <option>Misc</option>
     </select>
-    <input type="number" placeholder="Amount (₹)" id="tAmt">
-    <input type="text" placeholder="Note" id="tNote">
-    <button onclick="addTransaction()">Add</button>
+    <input type="number" placeholder="Amount (₹)" id="tAmt" style="width:140px">
+    <input type="text" placeholder="Note (optional)" id="tNote" style="width:180px">
+    <button class="add-btn" onclick="addTransaction()">+ Add</button>
+  </div>
 </div>
 
 <div class="card">
-    <h2>Recent Transactions</h2>
-    <table><thead><tr><th>Date</th><th>Category</th><th>Amount</th><th>Note</th></tr></thead>
-        <tbody id="txTable"></tbody></table>
+  <h2>Recent transactions</h2>
+  <table class="tx-table">
+    <thead><tr><th>Date</th><th>Category</th><th>Amount</th><th>Note</th></tr></thead>
+    <tbody id="txTable"></tbody>
+  </table>
 </div>
 
 <script>
-    let barChart;
+  const BUDGET = { Food:2500, Transport:800, Entertainment:1000, Education:500, Rent:2000, Misc:700 };
+  const BAR_COLORS = { Food:'#3498db', Transport:'#e67e22', Entertainment:'#9b59b6', Education:'#27ae60', Rent:'#e74c3c', Misc:'#95a5a6' };
+  const PILL_CLASS = { Food:'pill-food', Transport:'pill-transport', Entertainment:'pill-entertainment', Education:'pill-education', Rent:'pill-rent', Misc:'pill-misc' };
 
-    async function loadDashboard() {
-      const res = await fetch("/dashboard");
-      const d = await res.json();
-      document.getElementById("riskBadge").textContent = d.risk.label;
-      document.getElementById("riskBadge").className = "risk-badge " + (d.risk.risk ? "danger" : "safe");
-      document.getElementById("projected").textContent = d.risk.projected_spend;
-      document.getElementById("totalSpent").textContent = d.total_spent;
+  function formatDate(d) {
+    if (!d) return '';
+    const parts = d.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${months[parseInt(parts[1])-1]} ${parseInt(parts[2])}`;
+  }
 
-      const ctx = document.getElementById("barChart").getContext("2d");
-      if (barChart) barChart.destroy();
-      barChart = new Chart(ctx, {
-        type: "bar",
-        data: {
-          labels: d.categories,
-          datasets: [
-            { label: "Spent (₹)", data: d.spent, backgroundColor: "#3498db" },
-            { label: "Budget (₹)", data: d.limits, backgroundColor: "#e0e0e0" }
-          ]
-        },
-        options: { responsive: true, scales: { y: { beginAtZero: true } } }
-      });
+  async function loadDashboard() {
+    const res = await fetch('/dashboard');
+    const d = await res.json();
+
+    document.getElementById('totalSpent').textContent = '₹' + d.total_spent.toLocaleString('en-IN');
+    document.getElementById('remaining').textContent = '₹' + (8000 - d.total_spent).toLocaleString('en-IN');
+
+    const day = new Date().getDate();
+    const daysLeft = 30 - day;
+    document.getElementById('daysLeft').textContent = daysLeft + ' days left';
+    document.getElementById('projected').textContent = '₹' + d.risk.projected_spend.toLocaleString('en-IN');
+
+    const badge = document.getElementById('riskBadge');
+    if (d.risk.risk) {
+      badge.textContent = '⚠ High risk';
+      badge.className = 'badge danger';
+    } else {
+      badge.textContent = '✓ Safe';
+      badge.className = 'badge safe';
     }
 
-    async function loadTransactions() {
-      const res = await fetch("/transactions");
-      const rows = await res.json();
-      const tbody = document.getElementById("txTable");
-      tbody.innerHTML = rows.slice(0,10).map(r =>
-        `<tr><td>${r.date}</td><td>${r.category}</td><td>₹${r.amount}</td><td>${r.note}</td></tr>`
-      ).join("");
-    }
+    const barsHtml = d.categories.map((cat, i) => {
+      const spent = d.spent[i] || 0;
+      const limit = d.limits[i] || 1;
+      const pct = Math.min((spent / limit) * 100, 100).toFixed(1);
+      const color = spent >= limit ? '#e74c3c' : BAR_COLORS[cat] || '#3498db';
+      return `<div class="cat-row">
+        <div class="cat-name">${cat}</div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        <div class="cat-amt">₹${spent.toLocaleString('en-IN')} / ₹${limit.toLocaleString('en-IN')}</div>
+      </div>`;
+    }).join('');
+    document.getElementById('catBars').innerHTML = barsHtml;
+  }
 
-    async function addTransaction() {
-      const date = document.getElementById("tDate").value;
-      const category = document.getElementById("tCat").value;
-      const amount = document.getElementById("tAmt").value;
-      const note = document.getElementById("tNote").value;
-      if (!date || !amount) { alert("Enter date and amount"); return; }
-      await fetch("/add", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, category, amount, note })
-      });
-      loadDashboard();
-      loadTransactions();
+  async function loadTransactions() {
+    const res = await fetch('/transactions');
+    const rows = await res.json();
+    const tbody = document.getElementById('txTable');
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No transactions yet. Add one above!</td></tr>';
+      return;
     }
+    tbody.innerHTML = rows.slice(0, 10).map(r =>
+      `<tr>
+        <td>${formatDate(r.date)}</td>
+        <td><span class="pill ${PILL_CLASS[r.category] || ''}">${r.category}</span></td>
+        <td><strong>₹${parseFloat(r.amount).toLocaleString('en-IN')}</strong></td>
+        <td style="color:#888">${r.note || '—'}</td>
+      </tr>`
+    ).join('');
+  }
 
+  async function addTransaction() {
+    const date = document.getElementById('tDate').value;
+    const category = document.getElementById('tCat').value;
+    const amount = document.getElementById('tAmt').value;
+    const note = document.getElementById('tNote').value;
+    if (!date || !amount) { alert('Please enter date and amount'); return; }
+    await fetch('/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date, category, amount, note })
+    });
+    document.getElementById('tAmt').value = '';
+    document.getElementById('tNote').value = '';
     loadDashboard();
     loadTransactions();
+  }
+
+  loadDashboard();
+  loadTransactions();
 </script>
 </body>
 </html>

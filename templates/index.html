@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>College Expense Analyser</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial; background: #f4f6f9; padding: 20px; }
+        h1 { color: #2c3e50; }
+        .card { background: white; padding: 20px; border-radius: 10px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin: 15px 0; }
+        .risk-badge { font-size: 1.2em; font-weight: bold; padding: 8px 16px;
+                      border-radius: 6px; display: inline-block; }
+        .safe { background: #d4edda; color: #155724; }
+        .danger { background: #f8d7da; color: #721c24; }
+        input, select { padding: 8px; margin: 5px; border-radius: 5px;
+                        border: 1px solid #ccc; width: 180px; }
+        button { background: #3498db; color: white; padding: 9px 20px;
+                 border: none; border-radius: 5px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { padding: 8px; border: 1px solid #ddd; text-align: left; }
+        th { background: #3498db; color: white; }
+    </style>
+</head>
+<body>
+<h1>📊 College Students Expense Analyser</h1>
+
+<div class="card" id="riskCard">
+    <h2>Overspending Risk</h2>
+    <div id="riskBadge" class="risk-badge">Loading...</div>
+    <p>Projected Month-End Spend: ₹<span id="projected">-</span></p>
+    <p>Total Spent: ₹<span id="totalSpent">-</span> / ₹8000</p>
+</div>
+
+<div class="card">
+    <h2>Category-wise Budget Usage</h2>
+    <canvas id="barChart" height="100"></canvas>
+</div>
+
+<div class="card">
+    <h2>Add Transaction</h2>
+    <input type="date" id="tDate">
+    <select id="tCat">
+        <option>Food</option><option>Transport</option>
+        <option>Entertainment</option><option>Education</option>
+        <option>Rent</option><option>Misc</option>
+    </select>
+    <input type="number" placeholder="Amount (₹)" id="tAmt">
+    <input type="text" placeholder="Note" id="tNote">
+    <button onclick="addTransaction()">Add</button>
+</div>
+
+<div class="card">
+    <h2>Recent Transactions</h2>
+    <table><thead><tr><th>Date</th><th>Category</th><th>Amount</th><th>Note</th></tr></thead>
+        <tbody id="txTable"></tbody></table>
+</div>
+
+<script>
+    let barChart;
+
+    async function loadDashboard() {
+      const res = await fetch("/dashboard");
+      const d = await res.json();
+      document.getElementById("riskBadge").textContent = d.risk.label;
+      document.getElementById("riskBadge").className = "risk-badge " + (d.risk.risk ? "danger" : "safe");
+      document.getElementById("projected").textContent = d.risk.projected_spend;
+      document.getElementById("totalSpent").textContent = d.total_spent;
+
+      const ctx = document.getElementById("barChart").getContext("2d");
+      if (barChart) barChart.destroy();
+      barChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: d.categories,
+          datasets: [
+            { label: "Spent (₹)", data: d.spent, backgroundColor: "#3498db" },
+            { label: "Budget (₹)", data: d.limits, backgroundColor: "#e0e0e0" }
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    async function loadTransactions() {
+      const res = await fetch("/transactions");
+      const rows = await res.json();
+      const tbody = document.getElementById("txTable");
+      tbody.innerHTML = rows.slice(0,10).map(r =>
+        `<tr><td>${r.date}</td><td>${r.category}</td><td>₹${r.amount}</td><td>${r.note}</td></tr>`
+      ).join("");
+    }
+
+    async function addTransaction() {
+      const date = document.getElementById("tDate").value;
+      const category = document.getElementById("tCat").value;
+      const amount = document.getElementById("tAmt").value;
+      const note = document.getElementById("tNote").value;
+      if (!date || !amount) { alert("Enter date and amount"); return; }
+      await fetch("/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, category, amount, note })
+      });
+      loadDashboard();
+      loadTransactions();
+    }
+
+    loadDashboard();
+    loadTransactions();
+</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ def load_data():
     if os.path.exists(DATA_FILE):
         df = pd.read_csv(DATA_FILE)
         # Ensure Date is datetime type
-        df['Date'] = pd.to_datetime(df['Date'])
+        pd.to_datetime(df['Date'], errors='coerce')
         return df
     else:
         return pd.DataFrame(columns=["Date", "Description", "Amount", "Type", "Category"])

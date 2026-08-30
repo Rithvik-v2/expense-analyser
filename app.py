@@ -15,7 +15,7 @@ st.set_page_config(
 # File to store data
 DATA_FILE = "expenses.csv"
 
-# Initialize data
+# Initialize 
 def load_data():
     if os.path.exists(DATA_FILE):
         df = pd.read_csv(DATA_FILE)
